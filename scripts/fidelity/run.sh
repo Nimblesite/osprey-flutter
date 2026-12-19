@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# [FLUTTER-RENDERER-FIDELITY] Draws every fixture of fixtures.txt twice, with stock Flutter and with the Osprey port
-# on FerroUI's ProGPU renderer, and scores the second against the first. Frames, difference images and scores land in
+# [FLUTTER-RENDERER-FIDELITY] Osprey compiles every fixture of fixtures.txt, FerroUI's ProGPU renderer draws it, and
+# each frame is scored against stock Flutter's reference frame. Frames, difference images and scores land in
 # target/fidelity. Fails when a fixture has fewer than LEAST of its pixels within TOLERANCE (CIEDE2000).
-# Modes: (default) both reference + Osprey; --reference-only draws stock Flutter PNGs and copies its material_fonts;
-# --osprey-only compiles and renders Osprey on ProGPU and scores against existing target/fidelity/*.flutter.png.
+# Runs no stock Flutter: the reference frames and fonts come from `make _stock-flutter-fidelity` (quarantined in
+# scripts/stock-flutter/) or CI's reference artifact.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 here=$PWD
 out=$here/target/fidelity
-mode=${1:-all}
 # The device pixel ratio of flutter_tester's own view: the engine sizes shadows by it whatever a test asks for,
 # so only at this ratio is the reference what a device draws.
 ratio=3
@@ -16,7 +15,7 @@ tolerance=${FIDELITY_TOLERANCE:-2}
 least=${FIDELITY_LEAST:-0.995}
 # Half a logical pixel, in device pixels: how far a glyph's ink may sit from the reference's.
 slack=1.5
-flutter=${FLUTTER:-flutter}
+fonts=${FIDELITY_FONTS:-$out/fonts}
 case "$(uname -s)-$(uname -m)" in
     Darwin-*) default_target=macos ;;
     Linux-aarch64|Linux-arm64) default_target=linux-arm64 ;;
@@ -24,29 +23,9 @@ case "$(uname -s)-$(uname -m)" in
     *) default_target=native ;;
 esac
 target=${OSPREY_TARGET:-$default_target}
-mkdir -p "$out"
+[ -d "$fonts" ] || { echo "No reference frames or fonts in $out: run make _stock-flutter-fidelity first" >&2; exit 1; }
 
-fonts=${FIDELITY_FONTS:-}
-if [ -z "$fonts" ]; then
-    fonts=$("$flutter" --version --machine | python3 -c 'import json, sys; print(json.load(sys.stdin)["flutterRoot"])')/bin/cache/artifacts/material_fonts
-fi
-
-if [ "$mode" = all ] || [ "$mode" = --reference-only ]; then
-    echo "==> Stock Flutter draws the reference frames"
-    rm -rf "$out/reference/lib" "$out/reference/test"
-    mkdir -p "$out/reference/lib"
-    cp -R scripts/fidelity/reference/. "$out/reference/"
-    cp scripts/fidelity/fixtures/*.dart "$out/reference/lib/"
-    (cd "$out/reference" && FIDELITY_RATIO=$ratio FIDELITY_FONTS=$fonts FIDELITY_FRAMES=$out \
-        FIDELITY_FIXTURES=$here/scripts/fidelity/fixtures.txt "$flutter" test)
-    if [ "$mode" = --reference-only ]; then
-        rm -rf "$out/fonts"
-        cp -R "$fonts" "$out/fonts"
-        exit 0
-    fi
-fi
-
-echo "==> Osprey compiles the same fixtures; FerroUI's ProGPU draws them"
+echo "==> Osprey compiles the fixtures; FerroUI's ProGPU draws them"
 scripts/ferroui.sh >/dev/null
 ar_bin=${OSPREY_AR:-$(command -v llvm-ar || command -v ar)}
 OSPREY_AR="$ar_bin" "${OSPREY_BIN:-$(scripts/osprey-compiler.sh)}" build scripts/fidelity/frame --target="$target" --memory=arc -o "$out/frame.a"

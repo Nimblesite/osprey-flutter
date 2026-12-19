@@ -1,0 +1,24 @@
+name: bench
+description: Stock Flutter runs each upstream app for scripts/bench/bench.py.
+publish_to: none
+environment:
+  sdk: ^3.13.3
+dependencies:
+  flutter:
+    sdk: flutter
+# The SDK's own framework, copied by scripts/stock-flutter/bench.sh with one change: `defaultTargetPlatform` is Android, so the app takes
+# Android's look on macOS, as flutter_tester (the fidelity references) and the Osprey port draw it.
+dependency_overrides:
+  flutter:
+    path: ../framework
+flutter:
+  uses-material-design: true
+  # Android's Material text theme names Roboto, which macOS lacks; bench.sh copies Flutter's own.
+  fonts:
+    - family: Roboto
+      fonts:
+        - asset: fonts/Roboto-Regular.ttf
+        - asset: fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: fonts/Roboto-Bold.ttf
+          weight: 700

@@ -1,6 +1,6 @@
 // osprey: flavor=dart
 // [FLUTTER-APP-SEED] E2E suite for @osprey/material-color-utilities. This file is plain Dart against
-// upstream's own API: `oracle.sh` runs it, with upstream's import paths, on material_color_utilities
+// upstream's own API: `scripts/stock-flutter/material-color-oracle.sh` runs it, with upstream's import paths, on material_color_utilities
 // 0.13.0 in the Dart VM to write expected_output.txt.
 
 import 'package:material_color_utilities/cam16_lib.dart';
@@ -98,7 +98,7 @@ String solverLine(double hue) {
 String words(List<int> values) => [for (final v in values) '$v'].join(' ');
 
 /// [x] in thousandths, so doubles print alike in Dart and Osprey. `round()` returns a double in the
-/// Dart flavor (osprey#710); `oracle.sh` defines `roundToInt` as `x.round()` for the Dart VM.
+/// Dart flavor (osprey#710); `scripts/stock-flutter/material-color-oracle.sh` defines `roundToInt` as `x.round()` for the Dart VM.
 String milli(double x) => '${roundToInt(x * 1000.0)}';
 
 /// Hct, Cam16, palettes, contrast, dislike, colour utilities and viewing conditions. Objects print
@@ -134,7 +134,7 @@ List<String> report() => [
 ];
 
 // The harness is the one Osprey-only part: `attempt` discharges the `Arith` a double's `abs()`
-// performs, which `try` does not (osprey#729). `oracle.sh` swaps in a plain Dart `main`.
+// performs, which `try` does not (osprey#729). `scripts/stock-flutter/material-color-oracle.sh` swaps in a plain Dart `main`.
 void main() {
   final lines = switch (attempt(() => report())) {
     Success(value: final shown) => shown,

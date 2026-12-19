@@ -34,6 +34,7 @@
 ## ✍️ Code
 - 🐛 Duplication and dead code are bugs ([deslop](https://deslop.live/docs/for-ai/)). Vendored upstream code is excluded and never edited
 - 📏 Files < 500 LOC, functions < 20 LOC in code we write
+- 🚫🐍 **Python and JavaScript are illegal here.** Scripts and tools are Osprey: Python-flavor Osprey (`# osprey: flavor=python`, [flavors](https://www.ospreylang.dev/docs/flavors/)) or shell. Existing `.py`/`.mjs` files are debt to port, never to extend
 
 ## 🤝 Workflow
 - 🏷️ TMC names = repo + harness + number (`OspreyFlutterClaude1`)

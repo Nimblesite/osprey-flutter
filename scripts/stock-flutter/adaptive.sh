@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# [FLAVOR-DART-FLUTTER-TEST] Run Bookstore's adaptive widget suites against Flutter Gold.
+# ⚠️⚠️⚠️ STOCK FLUTTER SDK — NOT OSPREY ⚠️⚠️⚠️ [STOCK-FLUTTER-QUARANTINE]
+# [FLAVOR-DART-FLUTTER-TEST] Runs Bookstore's adaptive widget suites with Google's real Flutter SDK against Flutter
+# Gold: the reference the Osprey port's run of the same suites is compared against.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+source scripts/stock-flutter/banner.sh
 upstream=${1:?Pass the Flutter clone}
 revision=${2:?Pass the pinned Flutter revision}
 tests=src/osprey/packages/flutter_test/tests
 packages=src/osprey/packages
 mkdir -p target
-project=$(mktemp -d "$PWD/target/flutter-adaptive-reference.XXXXXXXX")
+project=$(mktemp -d "$PWD/target/stock-flutter-adaptive.XXXXXXXX")
 trap 'rm -rf "$project"' EXIT
 mkdir -p "$project/test/material" "$project/test/widgets"
 cp "$tests/material/"{bottom_navigation_bar,drawer,navigation_rail}_test.dart "$project/test/material/"

@@ -69,9 +69,10 @@ kept (scope, restore, snapshot, snap, render) =
         _ = perform KeepSnap.keepSnap (snapshot ())
         drawn)
 
-// One frame at the C boundary: the commands `render` drew, or -1 when it faulted. Both an `ArithFault`
-// and a Dart `throw` (list indexing in material_color_utilities; osprey#747) refuse the frame.
+// One frame at the C boundary: the commands `render` drew, or -1 when it faulted. `dartRun` scopes every store
+// the port and the app keep to the frame ([FLAVOR-DART-ENTRY]); a store `render` scopes itself shadows it. Both an
+// `ArithFault` and a Dart `throw` (list indexing in material_color_utilities; osprey#747) refuse the frame.
 boundary render =
     handle Errors::DartThrow
         raise _ => -1
-    try (render ()) ?: -1
+    try (dartRun render) ?: -1

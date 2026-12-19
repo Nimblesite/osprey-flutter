@@ -3,7 +3,7 @@
   "projects": {
     "flutter": {
       "path": "src/osprey/packages/flutter/src",
-      "threshold": 46.1
+      "threshold": 47.1
     },
     "flutter_calculator": {
       "path": "src/osprey/examples/flutter_calculator/src",

@@ -14,6 +14,10 @@ fn main() -> std::process::ExitCode {
 pub mod display;
 
 #[cfg(target_os = "macos")]
+#[path = "../bench.rs"]
+pub mod bench;
+
+#[cfg(target_os = "macos")]
 fn main() -> std::process::ExitCode {
     macos::run()
 }
@@ -23,6 +27,7 @@ fn main() -> std::process::ExitCode {
 pub mod macos {
     #![expect(unsafe_code, reason = "starts the linked Osprey app through its C ABI")]
 
+    use super::bench;
     use super::display::{capture_frame, log, osprey_main, report, Frame, APP_STAMP};
     use ferroui_base::input::raw::{RawPointerEventArgs, RawPointerEventType};
     use ferroui_base::input::{FocusManager, IInputRoot, InputElement};
@@ -41,7 +46,7 @@ pub mod macos {
     use std::process::ExitCode;
     use std::rc::Rc;
     use std::sync::Arc;
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     /// The window's input root: one element, no focus.
     struct InputRoot {
@@ -88,10 +93,18 @@ pub mod macos {
             let (size, scale) = (self.window.client_size(), self.window.render_scaling());
             let pixels = PixelSize::from_size(size, scale);
             if pixels.width <= 0 || pixels.height <= 0 { return; }
+            let started = Instant::now();
             match capture_frame(size.width, size.height, self.pending_tap.take(), self.font_dir.as_deref()) {
                 Ok(frame) => *self.last_good.borrow_mut() = frame,
                 Err(reason) => log(&format!("refused frame (keeping last good): {reason}")),
             }
+            let built = started.elapsed();
+            self.present(pixels, scale);
+            bench::frame(built, started.elapsed().saturating_sub(built));
+        }
+
+        /// Replays the last good frame into the window's surface and presents it.
+        fn present(&self, pixels: PixelSize, scale: f64) {
             let target = Rc::clone(
                 self.render_target
                     .borrow_mut()
@@ -160,6 +173,7 @@ pub mod macos {
             rendering_mode: vec![FerroNativeRenderingMode::Metal, FerroNativeRenderingMode::Software],
             ..FerroNativePlatformOptions::default()
         };
+        bench::keep_focus();
         FerroNativePlatform::initialize(options).setup_application_name_with(Some(title));
         ferroui_progpu_rust::initialize();
         ferroui_progpu_rust::initialize_text_shaping();
@@ -213,8 +227,10 @@ pub mod macos {
         wire_window(&state, &cancel);
         state.window.set_title(Some(&title));
         state.window.resize(Size::new(393.0, 852.0), WindowResizeReason::Application);
-        state.window.move_(PixelPoint::new(160, 120));
-        state.window.show(true, false);
+        let (painter, closer) = (Rc::clone(&state), Rc::clone(&state));
+        bench::start(Rc::new(move || painter.paint()), Rc::new(move || closer.window.dispose()));
+        state.window.move_(bench::position().unwrap_or_else(|| PixelPoint::new(160, 120)));
+        state.window.show(!bench::active(), false);
         let smoke_ok = Rc::new(Cell::new(true));
         if let Some(taps) = std::env::var("OSPREY_MACOS_SMOKE_TAPS").ok().and_then(|v| v.parse::<u32>().ok()) {
             smoke_ok.set(false);

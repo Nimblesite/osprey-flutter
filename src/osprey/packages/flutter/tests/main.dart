@@ -169,5 +169,18 @@ main() {
       ),
     ));
     print('m3: ${_frame()}');
+    // TabController: upstream's index setter moves the previous index, and ignores the current index and one-tab controllers.
+    final tabs = TabController(length: 3, vsync: Object());
+    print('tabs ${tabs.length}: ${tabs.index}<-${tabs.previousIndex}');
+    for (final next in [2, 2, 1, 0, 0, 2]) {
+      tabs.index = next;
+      print('tabs set $next: ${tabs.index}<-${tabs.previousIndex}');
+    }
+    final started = TabController(initialIndex: 1, length: 2, vsync: Object());
+    started.index = 0;
+    print('started at 1, set 0: ${started.index}<-${started.previousIndex}');
+    final single = TabController(length: 1, vsync: Object());
+    single.index = 0;
+    print('one tab, set 0: ${single.index}<-${single.previousIndex}');
   });
 }

@@ -10,8 +10,11 @@ _IOS_EXAMPLES = counter-ios calculator-ios stopwatch-ios todo-ios
 _MACOS_APPS = demo-macos cards-macos buttons-macos
 _IOS_APPS = demo-ios cards-ios buttons-ios
 
-.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) bookstore-ios _help _setup _lint _host _test _coverage _ci _fidelity _clean \
-	_upstream-suites _adaptive-reference _bookstore-reference
+.PHONY: $(_MACOS_EXAMPLES) $(_IOS_EXAMPLES) $(_MACOS_APPS) $(_IOS_APPS) _help _setup _lint _host _test _coverage _ci _fidelity _bench _clean \
+	_upstream-suites _stock-flutter-fidelity _stock-flutter-adaptive _stock-flutter-bookstore _stock-flutter-bench
+
+# ⚠️ Every target here runs Osprey, except the `_stock-flutter-*` ones at the end: those run Google's real
+# Flutter SDK, quarantined in scripts/stock-flutter/, to draw the reference Osprey is compared against [STOCK-FLUTTER-QUARANTINE].
 
 ## counter-macos: Run Counter on macOS with FerroUI's ProGPU renderer.
 counter-macos:
@@ -53,10 +56,6 @@ buttons-ios:
 $(_IOS_APPS): %-ios: _setup
 	OSPREY_FLUTTER_APP=scripts/fidelity/live/$* OSPREY_IOS_TITLE="Flutter $*" bash scripts/mobile/flutter-ios.sh
 
-## bookstore-ios: Run the unchanged Bookstore app on the iOS Simulator with the Flutter SDK.
-bookstore-ios:
-	bash scripts/mobile/test-bookstore-reference.sh --run-ios
-
 ## _help: List the targets.
 _help:
 	@grep -hE '^## ' Makefile | sed 's/^## //'
@@ -86,9 +85,14 @@ _coverage:
 ## _ci: Run lint, FerroUI host checks, the Osprey test matrix with coverage, and the coverage ratchet gate locally.
 _ci: _lint _host _test _coverage
 
-## _fidelity: Draw each fixture with stock Flutter and Osprey+FerroUI ProGPU, scored with CIEDE2000 [FLUTTER-RENDERER-FIDELITY].
+## _fidelity: Draw each fixture with Osprey+FerroUI ProGPU and score it against _stock-flutter-fidelity's frames (CIEDE2000).
 _fidelity: _setup
 	scripts/fidelity/run.sh
+
+## _bench: Time startup and frames of the Osprey ports against _stock-flutter-bench's builds (docs/benchmarks); BENCH_X, BENCH_Y place the windows.
+_bench: _setup
+	bash scripts/bench/build.sh
+	"$(_COMPILER)" scripts/bench/bench.py --run
 
 ## _clean: Delete everything the build writes.
 _clean:
@@ -98,10 +102,18 @@ _clean:
 _upstream-suites: _setup
 	bash scripts/tests/flutter-upstream-suites.sh "$(_COMPILER)" "$(SUITE)" "$(FLUTTER_UPSTREAM)" "$(_FLUTTER_TEST_REVISION)"
 
-## _adaptive-reference: Run Bookstore's upstream adaptive widget and package suites on stock Flutter, the reference.
-_adaptive-reference:
-	bash scripts/tests/flutter-adaptive-reference.sh "$(FLUTTER_UPSTREAM)" "$(_FLUTTER_TEST_REVISION)"
+## _stock-flutter-fidelity: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: draw the reference frames _fidelity scores against.
+_stock-flutter-fidelity:
+	bash scripts/stock-flutter/fidelity.sh
 
-## _bookstore-reference: Run Bookstore tests on stock Flutter. DEVICE=<id> runs the device navigation journey.
-_bookstore-reference:
-	bash scripts/mobile/test-bookstore-reference.sh "$(DEVICE)"
+## _stock-flutter-adaptive: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: Bookstore's adaptive widget suites, the reference.
+_stock-flutter-adaptive:
+	bash scripts/stock-flutter/adaptive.sh "$(FLUTTER_UPSTREAM)" "$(_FLUTTER_TEST_REVISION)"
+
+## _stock-flutter-bookstore: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: Bookstore's tests, the reference. DEVICE=<id> for the journey.
+_stock-flutter-bookstore:
+	bash scripts/stock-flutter/bookstore.sh "$(DEVICE)"
+
+## _stock-flutter-bench: ⚠️ STOCK FLUTTER SDK, NOT OSPREY: build the reference apps _bench times.
+_stock-flutter-bench:
+	bash scripts/stock-flutter/bench.sh

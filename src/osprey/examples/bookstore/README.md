@@ -6,8 +6,8 @@ Run `flutter test` in this directory for the reference implementation. The navig
 
 Run `make _lint` from the repository root to verify that every file in `lib/` and the upstream library test match the pinned Git blobs.
 
-Run `make bookstore-ios` from the repository root to launch the unchanged app on the iOS Simulator with the Flutter SDK. The Osprey build is tracked in [osprey#678](https://github.com/Nimblesite/osprey/issues/678).
+The Osprey build of this app is tracked in [osprey#678](https://github.com/Nimblesite/osprey/issues/678).
 
-The [adaptive navigation](../../packages/adaptive_navigation/) and [adaptive breakpoints](../../packages/adaptive_breakpoints/) packages preserve the libraries, tests, licenses and pubspecs from the releases pinned in `pubspec.lock`. Run `make _adaptive-reference` to test these local packages together on stock Flutter and run the upstream Material suites against Flutter Gold. See plan 0063 for their remaining Osprey compiler requirements.
+The [adaptive navigation](../../packages/adaptive_navigation/) and [adaptive breakpoints](../../packages/adaptive_breakpoints/) packages preserve the libraries, tests, licenses and pubspecs from the releases pinned in `pubspec.lock`. Run `make _stock-flutter-adaptive` (⚠️ Google's real Flutter SDK, not Osprey) to test these local packages together on stock Flutter and run the upstream Material suites against Flutter Gold. See plan 0063 for their remaining Osprey compiler requirements.
 
-Run `make _bookstore-reference DEVICE=<device-id>` against a booted Android or iOS device from `flutter devices`. The target stages the unchanged Dart sources in a temporary mobile project and runs the journey through Bookstore's own `main()` using the device's screen size. It passed on the Pixel 7 API 34 emulator and on the iOS 27 simulator using stock Flutter 3.47.4.
+Run `make _stock-flutter-bookstore DEVICE=<device-id>` (⚠️ Google's real Flutter SDK, not Osprey) against a booted Android or iOS device from `flutter devices`. The target stages the unchanged Dart sources in a temporary mobile project and runs the journey through Bookstore's own `main()` using the device's screen size. It passed on the Pixel 7 API 34 emulator and on the iOS 27 simulator using stock Flutter 3.47.4.

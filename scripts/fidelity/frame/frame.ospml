@@ -29,10 +29,6 @@ tapped (widget, w, h, taps) = match taps > 0
         tapped (widget, w, h, taps - 1)
     false => paint (widget, w, h)
 
-// One frame at the C boundary: the binding's and the stateful fixtures' state is scoped to it, and a
-// fault is a refused frame.
-framed work = flutter_ferroui_sink::boundary (\() => Material::RootBinding_scope (\() => DemoFixture::MyHomePageState_scope work))
-
 // What `draw` makes of the fixture the host names, or `tap` with its FAB taps, or -1 for a name no fixture has.
 shown (name, draw, tap) = match name
     "booklist" => draw (BookListFixture::buildBookList ())
@@ -47,5 +43,6 @@ shown (name, draw, tap) = match name
     "buttons" => draw (ButtonsFixture::buildButtons ())
     _ => -1
 
-// One fixture at the C boundary: the commands drawn, or -1 when the frame is refused.
-fixture (name : string, w, h) = framed (\() => shown (name, \(built) => paint (built, w, h), \(built, taps) => tapped (built, w, h, taps)))
+// One fixture at the C boundary: every store the port and the fixtures keep is scoped to it, and it answers
+// the commands drawn, or -1 when the frame is refused or faults.
+fixture (name : string, w, h) = flutter_ferroui_sink::boundary (\() => shown (name, \(built) => paint (built, w, h), \(built, taps) => tapped (built, w, h, taps)))

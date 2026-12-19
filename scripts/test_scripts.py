@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import tempfile
@@ -11,6 +12,10 @@ from pathlib import Path
 
 import coverage
 import test
+
+_spec = importlib.util.spec_from_file_location("check_editor", Path(__file__).with_name("check-editor.py"))
+check_editor = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check_editor)
 
 WORKFLOW = test.ROOT / ".github/workflows/ci.yml"
 
@@ -119,9 +124,30 @@ class CiContract(unittest.TestCase):
         self.assertIn("actions/cache", text)
         self.assertIn("cargo clippy --release --all-targets -- -D warnings", jobs["build"])
         self.assertIn("cargo test --release --lib", jobs["test-suites"])
-        self.assertIn("scripts/fidelity/run.sh --reference-only", jobs["test-fidelity-reference"])
-        self.assertIn("scripts/fidelity/run.sh --osprey-only", jobs["test-fidelity"])
+        self.assertIn("make _stock-flutter-fidelity", jobs["test-fidelity-reference"])
+        self.assertIn("scripts/fidelity/run.sh", jobs["test-fidelity"])
+        self.assertNotIn("_stock-flutter-", jobs["test-fidelity"])
         self.assertIn("enable-cache: false", jobs["analyze"])
+
+
+class EditorGate(unittest.TestCase):
+    def test_errors_in_owned_sources_fail_and_nothing_else_does(self):
+        owned = (test.ROOT / "a.dart").as_uri()
+        vendored = (test.ROOT / "lib/b.dart").as_uri()
+        at = {"start": {"line": 2, "character": 4}}
+        published = {
+            owned: [
+                {"range": at, "severity": 1, "message": "broken"},
+                {"range": at, "message": "no severity is an error"},
+                {"range": at, "severity": 2, "message": "a warning"},
+                {"range": at, "severity": 3, "message": "information"},
+            ],
+            vendored: [{"range": at, "severity": 1, "message": "upstream bytes"}],
+        }
+        found = check_editor.errors(published, {owned})
+        self.assertEqual(found, ["a.dart:3:5: broken", "a.dart:3:5: no severity is an error"])
+        self.assertEqual(check_editor.errors({owned: []}, {owned}), [])
+        self.assertEqual(check_editor.errors(published, set()), [])
 
 
 if __name__ == "__main__":
